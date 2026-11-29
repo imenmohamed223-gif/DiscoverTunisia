@@ -51,13 +51,23 @@ public class SitesFragment extends Fragment {
             ((TextView) carte.findViewById(R.id.noteSite)).setText(s.note);
             ((TextView) carte.findViewById(R.id.descSite)).setText(s.description);
 
-            // Clic : ouvrir l'écran détail
+            // Bouton coeur : ajouter / retirer des favoris
+            ImageView coeur = carte.findViewById(R.id.boutonFavori);
+            if (coeur != null) {
+                coeur.setImageResource(s.favori ? R.drawable.ic_favori_plein : R.drawable.ic_favori_vide);
+                coeur.setOnClickListener(v -> {
+                    s.favori = !s.favori;
+                    coeur.setImageResource(s.favori ? R.drawable.ic_favori_plein : R.drawable.ic_favori_vide);
+                });
+            }
+
+            // Clic sur la carte : ouvrir l'écran détail
             carte.setOnClickListener(v -> {
                 int index = SiteRepository.SITES.indexOf(s);
                 getParentFragmentManager()
                         .beginTransaction()
                         .replace(R.id.fragment_container, SiteDetailFragment.nouveau(index))
-                        .addToBackStack(null)   // le bouton retour revient à la liste
+                        .addToBackStack(null)
                         .commit();
             });
 

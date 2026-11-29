@@ -44,7 +44,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:gravity="center"
-            android:text="Réalisée par : Prénom Nom"
+            android:text="Réalisée par : Imen Mohamed ,Islem Slimi et Eya Abdelli "
             android:textSize="15sp" />
 
         <TextView
