@@ -18,12 +18,12 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class CircuitDetailFragment extends Fragment {
 
     private static final String ARG_INDEX = "index";
+    private static final int MAX = CircuitRepository.MAX_PAR_JOUR;
 
     private Circuit circuit;
     private LinearLayout conteneur;
@@ -51,57 +51,179 @@ public class CircuitDetailFragment extends Fragment {
         conteneur = view.findViewById(R.id.conteneurJours);
 
         view.findViewById(R.id.boutonCarte).setOnClickListener(v -> ouvrirCarte());
-        view.findViewById(R.id.boutonPersonnaliser).setOnClickListener(v -> ouvrirDialogue());
+        view.findViewById(R.id.boutonPersonnaliser).setOnClickListener(v -> ouvrirMenu());
 
         afficher();
     }
 
-    // Affiche le programme jour par jour
+    // ---------- Affichage du programme jour par jour ----------
     private void afficher() {
         conteneur.removeAllViews();
-        List<Site> sites = CircuitRepository.getSites(requireContext(), circuit);
-        int n = sites.size();
-        int jourPrecedent = 0;
+        List<List<String>> jours = CircuitRepository.getJours(requireContext(), circuit);
 
-        for (int i = 0; i < n; i++) {
-            Site s = sites.get(i);
-            int jour = Math.min(circuit.jours, (i * circuit.jours) / n + 1);
+        for (int j = 0; j < jours.size(); j++) {
+            List<String> noms = jours.get(j);
 
-            if (jour != jourPrecedent) {
-                TextView titre = new TextView(requireContext());
-                titre.setText("Jour " + jour);
-                titre.setTextSize(16);
-                titre.setTypeface(null, Typeface.BOLD);
-                titre.setTextColor(ContextCompat.getColor(requireContext(), R.color.rouge));
-                titre.setPadding(0, dp(12), 0, dp(6));
-                conteneur.addView(titre);
-                jourPrecedent = jour;
+            TextView titre = new TextView(requireContext());
+            titre.setText("Jour " + (j + 1) + "  •  " + noms.size() + "/" + MAX + " lieux");
+            titre.setTextSize(16);
+            titre.setTypeface(null, Typeface.BOLD);
+            titre.setTextColor(ContextCompat.getColor(requireContext(), R.color.rouge));
+            titre.setPadding(0, dp(12), 0, dp(6));
+            conteneur.addView(titre);
+
+            if (noms.isEmpty()) {
+                TextView vide = new TextView(requireContext());
+                vide.setText("Aucun lieu ce jour-là.");
+                vide.setPadding(0, 0, 0, dp(6));
+                conteneur.addView(vide);
+                continue;
             }
 
-            View ligne = getLayoutInflater().inflate(R.layout.item_jour_site, conteneur, false);
-            ((ImageView) ligne.findViewById(R.id.imageSiteJour)).setImageResource(s.image);
-            ((TextView) ligne.findViewById(R.id.nomSiteJour)).setText(s.nom);
-            ((TextView) ligne.findViewById(R.id.lieuSiteJour)).setText(s.lieu);
+            for (String nom : noms) {
+                Site s = trouverSite(nom);
+                if (s == null) continue;
 
-            final int indexSite = SiteRepository.SITES.indexOf(s);
-            ligne.setOnClickListener(v -> getParentFragmentManager()
-                    .beginTransaction()
-                    .replace(R.id.fragment_container, SiteDetailFragment.nouveau(indexSite))
-                    .addToBackStack(null)
-                    .commit());
+                View ligne = getLayoutInflater().inflate(R.layout.item_jour_site, conteneur, false);
+                ((ImageView) ligne.findViewById(R.id.imageSiteJour)).setImageResource(s.image);
+                ((TextView) ligne.findViewById(R.id.nomSiteJour)).setText(s.nom);
+                ((TextView) ligne.findViewById(R.id.lieuSiteJour)).setText(s.lieu);
 
-            conteneur.addView(ligne);
-        }
+                final int indexSite = SiteRepository.SITES.indexOf(s);
+                ligne.setOnClickListener(v -> getParentFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.fragment_container, SiteDetailFragment.nouveau(indexSite))
+                        .addToBackStack(null)
+                        .commit());
 
-        if (n == 0) {
-            TextView vide = new TextView(requireContext());
-            vide.setText("Aucun site dans ce circuit.");
-            vide.setPadding(0, dp(12), 0, dp(12));
-            conteneur.addView(vide);
+                // Appui long : retirer le lieu
+                ligne.setOnLongClickListener(v -> {
+                    confirmerSuppression(nom);
+                    return true;
+                });
+
+                conteneur.addView(ligne);
+            }
         }
     }
 
-    // Ouvre Google Maps avec le trajet entre les sites
+    private Site trouverSite(String nom) {
+        for (Site s : SiteRepository.SITES) {
+            if (s.nom.equals(nom)) return s;
+        }
+        return null;
+    }
+
+    // ---------- Menu Personnaliser ----------
+    private void ouvrirMenu() {
+        String[] options = {"Ajouter un lieu", "Réinitialiser le circuit"};
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Personnaliser")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        choisirSite();
+                    } else {
+                        CircuitRepository.reinitialiser(requireContext(), circuit);
+                        afficher();
+                        Toast.makeText(requireContext(), "Circuit réinitialisé",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    // Étape 1 : choisir le site à ajouter (ceux qui ne sont pas déjà dans le circuit)
+    private void choisirSite() {
+        List<String> dejaLa = CircuitRepository.getNomsSites(requireContext(), circuit);
+        List<String> disponibles = new ArrayList<>();
+        for (Site s : SiteRepository.SITES) {
+            if (!dejaLa.contains(s.nom)) disponibles.add(s.nom);
+        }
+
+        if (disponibles.isEmpty()) {
+            Toast.makeText(requireContext(), "Tous les sites sont déjà dans ce circuit",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String[] noms = disponibles.toArray(new String[0]);
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Quel lieu ajouter ?")
+                .setItems(noms, (d, which) -> choisirJour(noms[which]))
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    // Étape 2 : choisir le jour
+    private void choisirJour(String nomSite) {
+        List<List<String>> jours = CircuitRepository.getJours(requireContext(), circuit);
+        String[] libelles = new String[jours.size()];
+        for (int j = 0; j < jours.size(); j++) {
+            int nb = jours.get(j).size();
+            libelles[j] = "Jour " + (j + 1) + "  (" + nb + "/" + MAX + ")"
+                    + (nb >= MAX ? " - complet" : "");
+        }
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Ajouter " + nomSite + " à quel jour ?")
+                .setItems(libelles, (d, which) -> tenterAjout(nomSite, which))
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    // Vérification : max 2 lieux par jour, sinon proposer le jour suivant (et revérifier)
+    private void tenterAjout(String nomSite, int jour) {
+        List<List<String>> jours = CircuitRepository.getJours(requireContext(), circuit);
+
+        // Il reste de la place ce jour-là : on ajoute
+        if (jours.get(jour).size() < MAX) {
+            jours.get(jour).add(nomSite);
+            CircuitRepository.sauvegarderJours(requireContext(), circuit, jours);
+            afficher();
+            Toast.makeText(requireContext(),
+                    nomSite + " ajouté au jour " + (jour + 1), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Jour complet et c'est le dernier jour : plus de place
+        if (jour == jours.size() - 1) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Circuit complet")
+                    .setMessage("Le jour " + (jour + 1) + " est complet (" + MAX
+                            + " lieux maximum) et il n'y a pas de jour suivant.\n\n"
+                            + "Retirez un lieu (appui long sur sa carte) pour libérer une place.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+
+        // Jour complet : proposer le jour suivant, qui sera vérifié à son tour
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Jour " + (jour + 1) + " complet")
+                .setMessage("Le jour " + (jour + 1) + " contient déjà " + MAX
+                        + " lieux (maximum).\n\nVoulez-vous l'ajouter au jour " + (jour + 2) + " ?")
+                .setPositiveButton("Oui, jour " + (jour + 2), (d, w) -> tenterAjout(nomSite, jour + 1))
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    // ---------- Suppression d'un lieu ----------
+    private void confirmerSuppression(String nomSite) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Retirer ce lieu ?")
+                .setMessage(nomSite + " sera retiré du circuit.")
+                .setPositiveButton("Retirer", (d, w) -> {
+                    List<List<String>> jours = CircuitRepository.getJours(requireContext(), circuit);
+                    for (List<String> jour : jours) jour.remove(nomSite);
+                    CircuitRepository.sauvegarderJours(requireContext(), circuit, jours);
+                    afficher();
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    // ---------- Google Maps ----------
     private void ouvrirCarte() {
         List<Site> sites = CircuitRepository.getSites(requireContext(), circuit);
         if (sites.isEmpty()) {
@@ -132,49 +254,6 @@ public class CircuitDetailFragment extends Fragment {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(requireContext(), "Impossible d'ouvrir la carte", Toast.LENGTH_SHORT).show();
         }
-    }
-
-    // Boîte de dialogue : cocher / décocher les sites du circuit
-    private void ouvrirDialogue() {
-        int total = SiteRepository.SITES.size();
-        String[] noms = new String[total];
-        boolean[] coches = new boolean[total];
-        List<String> actuels = CircuitRepository.getNomsSites(requireContext(), circuit);
-
-        for (int i = 0; i < total; i++) {
-            noms[i] = SiteRepository.SITES.get(i).nom;
-            coches[i] = actuels.contains(noms[i]);
-        }
-
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Personnaliser")
-                .setMultiChoiceItems(noms, coches, (d, which, estCoche) -> coches[which] = estCoche)
-                .setPositiveButton("Enregistrer", (d, w) -> {
-                    List<String> nouveaux = new ArrayList<>();
-                    // On garde d'abord l'ordre existant du circuit
-                    for (String n : actuels) {
-                        int i = Arrays.asList(noms).indexOf(n);
-                        if (i >= 0 && coches[i]) nouveaux.add(n);
-                    }
-                    // Puis on ajoute les nouveaux sites cochés
-                    for (int i = 0; i < total; i++) {
-                        if (coches[i] && !nouveaux.contains(noms[i])) nouveaux.add(noms[i]);
-                    }
-
-                    if (nouveaux.isEmpty()) {
-                        Toast.makeText(requireContext(), "Choisissez au moins un site",
-                                Toast.LENGTH_SHORT).show();
-                    } else {
-                        CircuitRepository.sauvegarder(requireContext(), circuit, nouveaux);
-                        afficher();
-                    }
-                })
-                .setNeutralButton("Réinitialiser", (d, w) -> {
-                    CircuitRepository.reinitialiser(requireContext(), circuit);
-                    afficher();
-                })
-                .setNegativeButton("Annuler", null)
-                .show();
     }
 
     private int dp(int valeur) {
