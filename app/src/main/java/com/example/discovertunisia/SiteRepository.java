@@ -16,6 +16,7 @@ public class SiteRepository {
     private static final String CLE = "favoris";
 
     static {
+        // ---- Historique ----
         SITES.add(new Site("El Jem", "★ 4.8 (12k avis)",
                 "L'amphithéâtre d'El Jem est l'un des plus grands amphithéâtres romains au monde, un site historique à ne pas manquer en Tunisie.",
                 "historique", "Site historique", "El Jem, Tunisie",
@@ -31,26 +32,52 @@ public class SiteRepository {
                 "historique", "Site historique", "Tunis, Tunisie",
                 R.drawable.medina, 36.7981, 10.1708));
 
+        SITES.add(new Site("Carthage", "★ 4.6 (9k avis)",
+                "Les vestiges de l'ancienne cité phénicienne puis romaine, face à la Méditerranée.",
+                "historique", "Site historique", "Carthage, Tunisie",
+                R.drawable.carthage, 36.8528, 10.3233));
+
+        SITES.add(new Site("Dougga", "★ 4.7 (4k avis)",
+                "Un site romain remarquablement préservé, perché sur une colline au milieu des champs.",
+                "historique", "Site romain", "Téboursouk, Tunisie",
+                R.drawable.dougga, 36.4233, 9.2203));
+
+        SITES.add(new Site("Kairouan", "★ 4.6 (5k avis)",
+                "Une des villes saintes de l'islam, célèbre pour sa Grande Mosquée et sa médina.",
+                "historique", "Ville sainte", "Kairouan, Tunisie",
+                R.drawable.kairouan, 35.6781, 10.0963));
+
+        // ---- Naturel ----
+        SITES.add(new Site("Chott el-Jérid", "★ 4.6 (3k avis)",
+                "Un immense lac salé aux reflets blancs et roses, aux portes du Sahara.",
+                "naturel", "Site naturel", "Tozeur, Tunisie",
+                R.drawable.chottjerid, 33.7000, 8.4000));
+
+        SITES.add(new Site("Tozeur", "★ 4.5 (4k avis)",
+                "Une oasis du Sud tunisien, avec ses palmeraies et son architecture en briques.",
+                "naturel", "Oasis", "Tozeur, Tunisie",
+                R.drawable.tozeur, 33.9197, 8.1335));
+
+        SITES.add(new Site("Aïn Draham", "★ 4.4 (2k avis)",
+                "Une petite ville de montagne entourée de forêts de chênes-lièges, idéale pour la randonnée.",
+                "naturel", "Montagne et forêt", "Jendouba, Tunisie",
+                R.drawable.aindraham, 36.7797, 8.6911));
+
+        // ---- Balnéaire ----
         SITES.add(new Site("Djerba", "★ 4.7 (6k avis)",
                 "Une île aux mille charmes, avec ses plages, ses palmiers et son artisanat.",
                 "balneaire", "Site balnéaire", "Djerba, Tunisie",
                 R.drawable.djerba, 33.8076, 10.8451));
 
-        // ---- Sites naturels (image temporaire : à remplacer) ----
-        SITES.add(new Site("Chott el-Jérid", "★ 4.6 (3k avis)",
-                "Un immense lac salé aux reflets blancs et roses, aux portes du Sahara.",
-                "naturel", "Site naturel", "Tozeur, Tunisie",
-                R.drawable.medina, 33.7000, 8.4000));
+        SITES.add(new Site("Hammamet", "★ 4.5 (7k avis)",
+                "Une station balnéaire réputée pour ses plages de sable fin et sa médina.",
+                "balneaire", "Site balnéaire", "Hammamet, Tunisie",
+                R.drawable.hammamet, 36.4000, 10.6167));
 
-        SITES.add(new Site("Douz et le Sahara", "★ 4.7 (5k avis)",
-                "La porte du désert : dunes dorées, balades à dos de dromadaire et nuits sous les étoiles.",
-                "naturel", "Site naturel", "Douz, Tunisie",
-                R.drawable.medina, 33.4500, 9.0200));
-
-        SITES.add(new Site("Parc national d'Ichkeul", "★ 4.5 (2k avis)",
-                "Un lac et des zones humides où des milliers d'oiseaux migrateurs viennent passer l'hiver.",
-                "naturel", "Parc national", "Bizerte, Tunisie",
-                R.drawable.medina, 37.1500, 9.6667));
+        SITES.add(new Site("Tabarka", "★ 4.5 (3k avis)",
+                "Une ville côtière du nord-ouest, connue pour ses criques, son fort génois et la plongée.",
+                "balneaire", "Site balnéaire", "Tabarka, Tunisie",
+                R.drawable.tabarka, 36.9544, 8.7578));
     }
 
     // Recharge l'état des favoris depuis la mémoire du téléphone
