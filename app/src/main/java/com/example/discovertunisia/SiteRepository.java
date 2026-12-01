@@ -63,7 +63,7 @@ public class SiteRepository {
                 "naturel", "Montagne et forêt", "Jendouba, Tunisie",
                 R.drawable.aindraham, 36.7797, 8.6911));
 
-        // ---- Balnéaire ----
+
         SITES.add(new Site("Djerba", "★ 4.7 (6k avis)",
                 "Une île aux mille charmes, avec ses plages, ses palmiers et son artisanat.",
                 "balneaire", "Site balnéaire", "Djerba, Tunisie",
@@ -80,8 +80,7 @@ public class SiteRepository {
                 R.drawable.tabarka, 36.9544, 8.7578));
     }
 
-    // Recharge l'état des favoris depuis la mémoire du téléphone
-    public static void chargerFavoris(Context context) {
+     public static void chargerFavoris(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         Set<String> noms = prefs.getStringSet(CLE, new HashSet<>());
         for (Site s : SITES) {
@@ -89,8 +88,7 @@ public class SiteRepository {
         }
     }
 
-    // Ajoute ou retire un site des favoris, puis sauvegarde
-    public static void basculerFavori(Context context, Site site) {
+     public static void basculerFavori(Context context, Site site) {
         site.favori = !site.favori;
 
         Set<String> noms = new HashSet<>();
@@ -103,8 +101,7 @@ public class SiteRepository {
                 .apply();
     }
 
-    // Liste des sites favoris
-    public static List<Site> getFavoris() {
+     public static List<Site> getFavoris() {
         List<Site> resultat = new ArrayList<>();
         for (Site s : SITES) {
             if (s.favori) resultat.add(s);
